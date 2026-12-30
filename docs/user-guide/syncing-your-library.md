@@ -30,6 +30,9 @@ You can tap **Cancel Sync** to stop mid-sync. Games already added will remain. A
 collections — stale-collection cleanup only runs after a sync finishes in full, so cancelling can never wipe the
 collections for platforms the run did not reach.
 
+If RomM can't list your platforms, or the collections you sync, the sync stops with an error and removes nothing. Run it
+again once the server responds.
+
 ## Multiple versions of a game
 
 When your RomM library holds several dumps of the same game — region variants like `(USA)` / `(Europe)` / `(Japan)`,

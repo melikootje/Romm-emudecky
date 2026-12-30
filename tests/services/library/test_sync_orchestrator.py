@@ -1322,6 +1322,35 @@ class TestDoSyncPerUnit:
         assert collection_events[0]["platform_app_ids"] == {"N64": [1010]}
 
     @pytest.mark.asyncio
+    async def test_failed_favorites_listing_removes_nothing(self, plugin, fake_romm_api):
+        """A timed-out collections request ends the run with an error and keeps the favorites' shortcuts."""
+        import decky
+
+        decky.emit.reset_mock()
+        plugin.loop = asyncio.get_event_loop()
+        _use_fake_romm(plugin, fake_romm_api)
+
+        # rom 10 comes from an enabled platform; rom 99 only through favorites.
+        _seed_completed_run(plugin, at="2025-01-01T00:00:00Z")
+        _seed_rom_row(plugin, 10, app_id=1000, platform_slug="n64", name="A", fs_name="a.z64")
+        _seed_rom_row(plugin, 99, app_id=9900, platform_slug="gba", name="Favorite", fs_name="f.gba")
+        fake_romm_api.platforms = [{"id": 1, "name": "N64", "slug": "n64", "rom_count": 1}]
+        fake_romm_api.list_collections_side_effect = TimeoutError("timed out")
+        plugin.settings["enabled_platforms"] = {"1": True, "2": False}
+        plugin.settings["enabled_collections"] = {"user": {"5": True}, "smart": {}, "franchise": {}}
+        plugin._sync_service._box.sync_state = SyncState.RUNNING
+
+        await plugin._sync_service._orchestrator._do_sync_per_unit()
+
+        emitted = [c.args[0] for c in decky.emit.call_args_list if c.args]
+        assert "sync_stale" not in emitted
+        assert "sync_complete" not in emitted
+        stages = [c.args[1].get("stage") for c in decky.emit.call_args_list if c.args and c.args[0] == "sync_progress"]
+        assert stages[-1] == "error"
+        with plugin._uow as uow:
+            assert uow.roms.get(99).shortcut_app_id == 9900
+
+    @pytest.mark.asyncio
     async def test_stale_entries_unbound_but_rows_kept_after_finalize(self, plugin, fake_romm_api):
         """End-to-end: a stale ROM (disabled platform) is unbound during finalize —
         its ``shortcut_app_id`` is NULLed while the row survives (ADR-0007), not just

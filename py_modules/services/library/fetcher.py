@@ -381,6 +381,10 @@ class LibraryFetcher:
         franchise collections) with ROM counts pulled from the listing
         endpoints. No ROMs are fetched here — the queue is a dispatch
         plan, not a payload.
+
+        Raises when the platforms or an enabled kind of collection can't be
+        listed: a queue with units missing would make the stale removal drop
+        their shortcuts.
         """
         units: list[WorkUnit] = []
 
@@ -413,34 +417,38 @@ class LibraryFetcher:
         """Fetch user collections and emit work units for those whose id is in *enabled_ids*."""
         if not enabled_ids:
             return []
-        try:
-            collections = await self._loop.run_in_executor(None, self._romm_api.list_collections)
-        except Exception as e:
-            self._logger.warning(f"Failed to fetch user collections for work queue: {e}")
-            collections = []
+        collections = await self._list_for_work_queue("user", self._romm_api.list_collections)
         return _collection_units(collections, enabled_ids, "user")
 
     async def _build_smart_collection_units(self, enabled_ids: set[str]) -> list[WorkUnit]:
         """Fetch smart collections and emit work units for those whose id is in *enabled_ids*."""
         if not enabled_ids:
             return []
-        try:
-            collections = await self._loop.run_in_executor(None, self._romm_api.list_smart_collections)
-        except Exception as e:
-            self._logger.warning(f"Failed to fetch smart collections for work queue: {e}")
-            collections = []
+        collections = await self._list_for_work_queue("smart", self._romm_api.list_smart_collections)
         return _collection_units(collections, enabled_ids, "smart")
 
     async def _build_franchise_collection_units(self, enabled_ids: set[str]) -> list[WorkUnit]:
         """Fetch franchise collections and emit work units for those whose id is in *enabled_ids*."""
         if not enabled_ids:
             return []
-        try:
-            collections = await self._loop.run_in_executor(None, self._romm_api.list_virtual_collections, "franchise")
-        except Exception as e:
-            self._logger.warning(f"Failed to fetch franchise collections for work queue: {e}")
-            collections = []
+        collections = await self._list_for_work_queue("franchise", self._romm_api.list_virtual_collections, "franchise")
         return _collection_units(collections, enabled_ids, "franchise")
+
+    async def _list_for_work_queue(
+        self, label: str, listing: Callable[..., list[dict[str, Any]]], *args: str
+    ) -> list[dict[str, Any]]:
+        """List one kind of collection for the work queue; a failure ends the run.
+
+        An enabled collection missing from the queue reads as "no longer synced"
+        to the end-of-run stale removal, which then removes the shortcut of every
+        game only that collection delivers. So a failed listing must never pass
+        for an empty one.
+        """
+        try:
+            return await self._loop.run_in_executor(None, listing, *args)
+        except Exception as e:
+            self._logger.warning(f"Failed to fetch {label} collections for work queue: {e}")
+            raise
 
     def _read_incremental_baseline(self, platform_slug: str) -> tuple[str | None, list[dict[str, Any]], int, bool]:
         """Read the incremental-skip baseline for *platform_slug* from SQLite.

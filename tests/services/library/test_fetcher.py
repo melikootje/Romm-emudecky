@@ -191,60 +191,35 @@ class TestBuildWorkQueueErrorPaths:
     """Tests for build_work_queue() collection-list failure / filter branches."""
 
     @pytest.mark.asyncio
-    async def test_user_collection_list_failure_continues_with_empty(self, plugin, fake_romm_api):
-        """User-collection fetch raises => warning logged, treated as empty."""
+    @pytest.mark.parametrize(
+        ("kind", "failing"),
+        [
+            ("user", "list_collections_side_effect"),
+            ("smart", "list_smart_collections_side_effect"),
+            ("franchise", "list_virtual_collections_side_effect"),
+        ],
+    )
+    async def test_enabled_collection_list_failure_raises(self, plugin, fake_romm_api, caplog, kind, failing):
+        """A failed listing must not pass for an empty one: the stale removal would drop its games."""
         _wire_fake(plugin, fake_romm_api)
         plugin.settings["enabled_platforms"] = {}
-        plugin.settings["enabled_collections"] = {
-            "user": {"1": True},
-            "smart": {},
-            "franchise": {"42": True},
-        }
+        plugin.settings["enabled_collections"] = {"user": {}, "smart": {}, "franchise": {}, kind: {"1": True}}
+        setattr(fake_romm_api, failing, RuntimeError("collections boom"))
 
-        fake_romm_api.list_collections_side_effect = RuntimeError("user collections boom")
-        fake_romm_api.virtual_collections = {
-            "franchise": [
-                {"id": "42", "name": "Faves", "slug": "faves", "rom_count": 3},
-            ],
-        }
+        with pytest.raises(RuntimeError, match="collections boom"):
+            await plugin._sync_service._fetcher.build_work_queue()
 
-        units = await plugin._sync_service._fetcher.build_work_queue()
-
-        # User-collections branch swallowed the failure; franchise collection still listed.
-        assert [u.name for u in units] == ["Faves"]
+        assert f"Failed to fetch {kind} collections for work queue" in caplog.text
 
     @pytest.mark.asyncio
-    async def test_franchise_collection_list_failure_continues_with_empty(self, plugin, fake_romm_api):
-        """Franchise-collection fetch raises => warning logged, treated as empty."""
+    async def test_collection_kind_with_nothing_enabled_is_not_listed(self, plugin, fake_romm_api):
+        """A kind the user doesn't sync can't fail the run."""
         _wire_fake(plugin, fake_romm_api)
         plugin.settings["enabled_platforms"] = {}
-        plugin.settings["enabled_collections"] = {
-            "user": {"7": True},
-            "smart": {},
-            "franchise": {"100": True},
-        }
-
+        plugin.settings["enabled_collections"] = {"user": {"7": True}, "smart": {"5": False}, "franchise": {}}
         fake_romm_api.collections = [{"id": "7", "name": "Faves", "slug": "faves", "rom_count": 4}]
-        fake_romm_api.list_virtual_collections_side_effect = RuntimeError("franchise collections boom")
-
-        units = await plugin._sync_service._fetcher.build_work_queue()
-
-        # User collection survives; franchise branch swallowed the failure.
-        assert [u.name for u in units] == ["Faves"]
-
-    @pytest.mark.asyncio
-    async def test_smart_collection_list_failure_continues_with_empty(self, plugin, fake_romm_api):
-        """Smart-collection fetch raises => warning logged, treated as empty."""
-        _wire_fake(plugin, fake_romm_api)
-        plugin.settings["enabled_platforms"] = {}
-        plugin.settings["enabled_collections"] = {
-            "user": {"7": True},
-            "smart": {"5": True},
-            "franchise": {},
-        }
-
-        fake_romm_api.collections = [{"id": "7", "name": "Faves", "slug": "faves", "rom_count": 4}]
-        fake_romm_api.list_smart_collections_side_effect = RuntimeError("smart collections boom")
+        fake_romm_api.list_smart_collections_side_effect = RuntimeError("smart boom")
+        fake_romm_api.list_virtual_collections_side_effect = RuntimeError("franchise boom")
 
         units = await plugin._sync_service._fetcher.build_work_queue()
 
