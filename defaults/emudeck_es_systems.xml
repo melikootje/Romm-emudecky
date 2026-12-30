@@ -1,0 +1,309 @@
+<?xml version="1.0"?>
+<!--
+  EmuDeck launch table, in the es_systems.xml format the plugin already reads.
+
+  Taken from the Steam ROM Manager parsers EmuDeck ships (dragoonDorise/EmuDeck, revision ad84bdb,
+  configs/steam-rom-manager/userData): the cores, the arguments and which emulator comes first are EmuDeck's.
+  EmuDeck's own ES-DE file is not readable from outside its AppImage.
+
+  A system EmuDeck has no parser for is left out on purpose: no guessed commands.
+-->
+<systemList>
+  <system>
+    <name>3do</name>
+    <extension>.bin .chd .cue .iso</extension>
+    <command label="RetroArch Opera">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/opera_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>amiga</name>
+    <extension>.7z .adf .adz .ccd .chd .cue .dms .fdi .hdf .hdz .info .ipf .iso .lha .m3u .mds .nrg .slave .uae .zip</extension>
+    <command label="RetroArch PUAE">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/puae_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>amigacd32</name>
+    <extension>.7z .adf .adz .ccd .chd .cue .dms .fdi .hdf .hdz .info .ipf .iso .lha .m3u .mds .nrg .slave .uae .zip</extension>
+    <command label="RetroArch PUAE">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/puae_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>amstradcpc</name>
+    <extension>.7z .cdt .dsk .sna .tap .voc .zip</extension>
+    <command label="RetroArch Caprice32">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/cap32_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>arcade</name>
+    <extension>.zip</extension>
+    <command label="RetroArch FBNeo">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/fbneo_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>atari2600</name>
+    <extension>.7z .a26 .bin .zip</extension>
+    <command label="RetroArch Stella">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/stella_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>atarijaguar</name>
+    <extension>.7z .abs .bin .cdi .cof .cue .j64 .jag .prg .rom .zip</extension>
+    <command label="RetroArch Virtual Jaguar">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/virtualjaguar_libretro.so %ROM%</command>
+    <command label="BigPEmu">%EMULATOR_BIGPEMU% %ROM%</command>
+  </system>
+  <system>
+    <name>atarijaguarcd</name>
+    <extension>.abs .cdi .cof .cue .j64 .jag .rom .zip</extension>
+    <command label="BigPEmu">%EMULATOR_BIGPEMU% %ROM%</command>
+  </system>
+  <system>
+    <name>atarilynx</name>
+    <extension>.7z .lnx .zip</extension>
+    <command label="RetroArch Beetle Handy">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/mednafen_lynx_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>c64</name>
+    <extension>.bin .cmd .crt .d64 .d6z .d71 .d7z .d80 .d81 .d82 .d8z .g41 .g4z .g64 .g6z .m3u .nbz .nib .p00 .prg .t64 .tap .vsf .x64 .x6z .zip</extension>
+    <command label="RetroArch VICE">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/vice_x64_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>cdi</name>
+    <extension>.chd .cue .iso</extension>
+    <command label="RetroArch SAME CDi">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/same_cdi_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>dos</name>
+    <extension>.7z .zip</extension>
+    <command label="RetroArch DOSBox Pure">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/dosbox_pure_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>dreamcast</name>
+    <extension>.7z .cdi .chd .cue .gdi .m3u</extension>
+    <command label="RetroArch Flycast">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/flycast_libretro.so %ROM%</command>
+    <command label="Flycast (Standalone)">%EMULATOR_FLYCAST% %ROM%</command>
+  </system>
+  <system>
+    <name>famicom</name>
+    <extension>.7z .fds .nes .unf .unif .zip</extension>
+    <command label="RetroArch Mesen">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/mesen_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>fds</name>
+    <extension>.7z .fds .nes .unf .unif .zip</extension>
+    <command label="RetroArch Mesen">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/mesen_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>gamegear</name>
+    <extension>.7z .gg .zip</extension>
+    <command label="RetroArch Genesis Plus GX">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/genesis_plus_gx_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>gb</name>
+    <extension>.7z .dmg .gb .gbc .sgb .zip</extension>
+    <command label="RetroArch Gambatte">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/gambatte_libretro.so %ROM%</command>
+    <command label="RetroArch Mesen S">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/mesen-s_libretro.so %ROM%</command>
+    <command label="mGBA (Standalone)">%EMULATOR_MGBA% -f %ROM%</command>
+  </system>
+  <system>
+    <name>gba</name>
+    <extension>.7z .gba .zip</extension>
+    <command label="RetroArch mGBA">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/mgba_libretro.so %ROM%</command>
+    <command label="mGBA (Standalone)">%EMULATOR_MGBA% -f %ROM%</command>
+  </system>
+  <system>
+    <name>gbc</name>
+    <extension>.7z .gb .gbc .zip</extension>
+    <command label="RetroArch Gambatte">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/gambatte_libretro.so %ROM%</command>
+    <command label="mGBA (Standalone)">%EMULATOR_MGBA% -f %ROM%</command>
+  </system>
+  <system>
+    <name>gc</name>
+    <extension>.ciso .dol .elf .gcm .gcz .iso .json .m3u .nkit.gcz .nkit.iso .rvz .wad .wia</extension>
+    <command label="Dolphin">%EMULATOR_DOLPHIN% -b -e %ROM%</command>
+  </system>
+  <system>
+    <name>genesis</name>
+    <extension>.7z .bin .cue .gen .md .smd .zip</extension>
+    <command label="RetroArch Genesis Plus GX">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/genesis_plus_gx_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>intellivision</name>
+    <extension>.7z .bin .int .rom .zip</extension>
+    <command label="RetroArch FreeIntv">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/freeintv_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>mame</name>
+    <extension>.zip</extension>
+    <command label="RetroArch MAME 2003 Plus">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/mame2003_plus_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>mastersystem</name>
+    <extension>.7z .sms .zip</extension>
+    <command label="RetroArch Genesis Plus GX">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/genesis_plus_gx_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>megacd</name>
+    <extension>.7z .chd .cue .iso .m3u .zip</extension>
+    <command label="RetroArch Genesis Plus GX">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/genesis_plus_gx_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>megadrive</name>
+    <extension>.7z .bin .cue .gen .md .smd .zip</extension>
+    <command label="RetroArch Genesis Plus GX">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/genesis_plus_gx_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>n3ds</name>
+    <extension>.3ds .3dsx .app .axf .cci .cii .cxi .elf .z3dsx .zcci .zcxi</extension>
+    <command label="Azahar">%EMULATOR_AZAHAR% %ROM%</command>
+  </system>
+  <system>
+    <name>n64</name>
+    <extension>.7z .bin .n64 .ndd .u1 .v64 .z64 .zip</extension>
+    <command label="RetroArch Mupen64Plus Next">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/mupen64plus_next_libretro.so %ROM%</command>
+    <command label="Rosalie's Mupen GUI">%EMULATOR_RMG% --fullscreen --nogui --quit-after-emulation %ROM%</command>
+  </system>
+  <system>
+    <name>nds</name>
+    <extension>.7z .app .dsi .ids .nds .zip</extension>
+    <command label="RetroArch melonDS DS">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/melondsds_libretro.so %ROM%</command>
+    <command label="melonDS (Standalone)">%EMULATOR_MELONDS% -f %ROM%</command>
+  </system>
+  <system>
+    <name>neogeo</name>
+    <extension>.zip</extension>
+    <command label="RetroArch FBNeo">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/fbneo_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>neogeocd</name>
+    <extension>.chd</extension>
+    <command label="RetroArch FBNeo">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/fbneo_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>nes</name>
+    <extension>.7z .fds .nes .unf .unif .zip</extension>
+    <command label="RetroArch Mesen">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/mesen_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>ngp</name>
+    <extension>.7z .ngc .ngp .npc .zip</extension>
+    <command label="RetroArch Beetle NeoPop">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/mednafen_ngp_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>ngpc</name>
+    <extension>.7z .ngc .ngp .npc .zip</extension>
+    <command label="RetroArch Beetle NeoPop">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/mednafen_ngp_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>pcengine</name>
+    <extension>.7z .bin .pce .zip</extension>
+    <command label="RetroArch Beetle PCE">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/mednafen_pce_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>pcenginecd</name>
+    <extension>.7z .ccd .chd .cue .iso .zip</extension>
+    <command label="RetroArch Beetle PCE">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/mednafen_pce_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>pcfx</name>
+    <extension>.7z .ccd .chd .cue .m3u .toc .zip</extension>
+    <command label="RetroArch Beetle PC-FX">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/mednafen_pcfx_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>ps2</name>
+    <extension>.bin .chd .cso .dump .gz .img .iso .mdf .nrg .zso</extension>
+    <command label="PCSX2">%EMULATOR_PCSX2% -batch -fullscreen -nogui %ROM%</command>
+  </system>
+  <system>
+    <name>ps3</name>
+    <extension>.bin .bin.edat .iso</extension>
+    <command label="RPCS3">%EMULATOR_RPCS3% --no-gui %ROM%</command>
+  </system>
+  <system>
+    <name>psp</name>
+    <extension>.7z .chd .cso .elf .iso .pbp .prx</extension>
+    <command label="PPSSPP (Standalone)">%EMULATOR_PPSSPP% -f -g %ROM%</command>
+  </system>
+  <system>
+    <name>psx</name>
+    <extension>.chd .cue .ecm .img .iso .m3u .mds .pbp</extension>
+    <command label="DuckStation">%EMULATOR_DUCKSTATION% -batch -fullscreen -nogui %ROM%</command>
+  </system>
+  <system>
+    <name>saturn</name>
+    <extension>.7z .chd .cue .iso .m3u .zip</extension>
+    <command label="RetroArch Beetle">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/mednafen_saturn_libretro.so %ROM%</command>
+    <command label="RetroArch Kronos">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/kronos_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>sega32x</name>
+    <extension>.32x .7z .bin .zip</extension>
+    <command label="RetroArch PicoDrive">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/picodrive_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>segacd</name>
+    <extension>.7z .chd .cue .iso .m3u .zip</extension>
+    <command label="RetroArch Genesis Plus GX">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/genesis_plus_gx_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>sfc</name>
+    <extension>.7z .bs .fig .sfc .smc .swc .zip</extension>
+    <command label="RetroArch Snes9x">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/snes9x_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>sg-1000</name>
+    <extension>.7z .sg .sms .zip</extension>
+    <command label="RetroArch Genesis Plus GX">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/genesis_plus_gx_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>snes</name>
+    <extension>.7z .bs .fig .sfc .smc .swc .zip</extension>
+    <command label="RetroArch Snes9x">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/snes9x_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>switch</name>
+    <extension>.kip .nca .nro .nso .nsp .nsz .xci</extension>
+    <command label="Eden">%EMULATOR_EDEN% -f -g %ROM%</command>
+    <command label="Ryujinx">%EMULATOR_RYUJINX% --fullscreen %ROM%</command>
+    <command label="Citron">%EMULATOR_CITRON% -f -g %ROM%</command>
+    <command label="Yuzu">%EMULATOR_YUZU% -f -g %ROM%</command>
+  </system>
+  <system>
+    <name>tg-cd</name>
+    <extension>.7z .ccd .chd .cue .iso .zip</extension>
+    <command label="RetroArch Beetle PCE">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/mednafen_pce_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>tg16</name>
+    <extension>.7z .bin .pce .zip</extension>
+    <command label="RetroArch Beetle PCE">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/mednafen_pce_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>virtualboy</name>
+    <extension>.7z .bin .vb .vboy .zip</extension>
+    <command label="RetroArch Beetle VB">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/mednafen_vb_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>wii</name>
+    <extension>.ciso .dol .elf .gcm .gcz .iso .json .m3u .nkit.iso .rvz .wad .wbfs .wia</extension>
+    <command label="Dolphin">%EMULATOR_DOLPHIN% -b -e %ROM%</command>
+  </system>
+  <system>
+    <name>wiiu</name>
+    <extension>.elf .rpx .tmd .wua .wud .wuhb .wux</extension>
+    <command label="Cemu">%EMULATOR_CEMU% -f -g %ROM%</command>
+  </system>
+  <system>
+    <name>wonderswan</name>
+    <extension>.7z .pc2 .ws .wsc .zip</extension>
+    <command label="RetroArch Beetle Cygne">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/mednafen_wswan_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>wonderswancolor</name>
+    <extension>.7z .pc2 .ws .wsc .zip</extension>
+    <command label="RetroArch Beetle Cygne">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/mednafen_wswan_libretro.so %ROM%</command>
+  </system>
+  <system>
+    <name>xbox</name>
+    <extension>.iso</extension>
+    <command label="Xemu">%EMULATOR_XEMU% -full-screen -dvd_path %ROM%</command>
+  </system>
+  <system>
+    <name>zxspectrum</name>
+    <extension>.7z .rzx .scl .tap .trd .tzx .z80 .zip</extension>
+    <command label="RetroArch Fuse">%EMULATOR_RETROARCH% -L %CORE_RETROARCH%/fuse_libretro.so %ROM%</command>
+  </system>
+</systemList>

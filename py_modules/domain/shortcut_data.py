@@ -70,8 +70,6 @@ class EmulatorInvocation:
         return cls(kind="direct", label=label, command=command, launcher=launcher)
 
 
-
-
 def direct_launch_args(command: str) -> str:
     """Recover a standalone command's middle launcher args for the ``direct`` bake.
 
@@ -88,13 +86,21 @@ def build_launch_options(invocation: str, path: str) -> str:
     """Compose the Steam shortcut launch command from *invocation* and ROM *path*.
 
     The path is double-quoted so paths with spaces survive the launcher's
-    ``exec "$@"``. Embedded ``\\`` and ``"`` in the path are backslash-escaped
-    (backslash first, then quote) so a server-controlled ROM filename cannot
-    break out of the quoted token and inject extra argv elements into the
-    emulator invocation. Only the path is escaped — *invocation* is trusted
+    ``exec "$@"``. Embedded ``\\``, ``"``, ``$`` and backticks in the path are
+    backslash-escaped (backslash first) so a server-controlled ROM filename
+    cannot break out of the quoted token, inject extra argv elements into the
+    emulator invocation, or have the shell Steam launches through expand it.
+
+    An empty *invocation* means no emulator was resolved: the result is ``""``,
+    the uninstalled placeholder, never a bare ROM path the launcher would try
+    to execute. Only the path is escaped — *invocation* is trusted
     build-time text whose own ``-e "..."`` quoting must survive verbatim.
     """
-    escaped = path.replace("\\", "\\\\").replace('"', '\\"')
+    if not invocation:
+        return ""
+    escaped = path
+    for char in ("\\", '"', "$", "`"):
+        escaped = escaped.replace(char, "\\" + char)
     return f'{invocation} "{escaped}"'
 
 

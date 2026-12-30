@@ -13,7 +13,6 @@ is called by the child seeders.
 
 from __future__ import annotations
 
-import os
 from typing import TYPE_CHECKING, Any
 
 from domain.rom import Rom
@@ -217,74 +216,22 @@ _DEFAULT_ES_SYSTEMS_XML = """\
 """
 
 
-def _flatpak_files_dir(harness: ContractHarness) -> str:
-    """The per-user RetroDECK flatpak ``files`` tree under the harness ``user_home``."""
-    return os.path.join(
-        str(harness.tmp_path),
-        "home",
-        ".local",
-        "share",
-        "flatpak",
-        "app",
-        "net.retrodeck.retrodeck",
-        "current",
-        "active",
-        "files",
-    )
-
-
-def _systems_linux_dir(harness: ContractHarness) -> str:
-    """The ``…/systems/linux`` dir holding es_systems.xml + es_find_rules.xml."""
-    return os.path.join(
-        _flatpak_files_dir(harness),
-        "retrodeck",
-        "components",
-        "es-de",
-        "share",
-        "es-de",
-        "resources",
-        "systems",
-        "linux",
-    )
+def _write_plugin_file(harness: ContractHarness, name: str, text: str) -> None:
+    dest = harness.tmp_path / "plugin" / name
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(text)
 
 
 def seed_es_systems(harness: ContractHarness, xml: str | None = None) -> None:
-    """Write a real-shaped ``es_systems.xml`` for the real ``CoreResolver`` to read.
+    """Write the launch table the real ``CoreResolver`` reads.
 
-    The harness roots ``user_home`` at ``tmp_path/home``; the resolver probes the
-    per-user flatpak files tree under it (the contract conftest repoints the
-    system root away, so this seed is the only source). The file lands at the
-    ``…/systems/linux/es_systems.xml`` path ES-DE ships. The default seeds a
-    single ``gba`` system with an mGBA default and a VBA Next alternative.
+    ``bootstrap()`` has it read the EmuDeck table from the plugin dir, which the
+    harness roots at ``tmp_path/plugin``. The default seeds a single ``gba``
+    system with an mGBA default and a VBA Next alternative.
     """
-    dest = os.path.join(_systems_linux_dir(harness), "es_systems.xml")
-    os.makedirs(os.path.dirname(dest), exist_ok=True)
-    with open(dest, "w") as f:
-        f.write(xml if xml is not None else _DEFAULT_ES_SYSTEMS_XML)
+    _write_plugin_file(harness, "emudeck_es_systems.xml", xml if xml is not None else _DEFAULT_ES_SYSTEMS_XML)
 
 
 def seed_es_find_rules(harness: ContractHarness, xml: str) -> None:
-    """Write ``es_find_rules.xml`` beside the seeded ``es_systems.xml``.
-
-    The sandbox-launcher probe (``resolve_sandbox_launcher``) and the standalone
-    existence probe both read this file as the es_systems sibling.
-    """
-    dest = os.path.join(_systems_linux_dir(harness), "es_find_rules.xml")
-    os.makedirs(os.path.dirname(dest), exist_ok=True)
-    with open(dest, "w") as f:
-        f.write(xml)
-
-
-def seed_component_launcher(harness: ContractHarness, component: str) -> str:
-    """Create a bundled RetroDECK component launcher; return its SANDBOX path.
-
-    Lays down the on-disk launcher under the flatpak files tree so the existence
-    probe treats the standalone emulator as installed, and returns the
-    ``/app/retrodeck/components/<component>/component_launcher.sh`` sandbox path —
-    the value ``resolve_sandbox_launcher`` returns and the direct bake carries.
-    """
-    host = os.path.join(_flatpak_files_dir(harness), "retrodeck", "components", component, "component_launcher.sh")
-    os.makedirs(os.path.dirname(host), exist_ok=True)
-    with open(host, "w") as f:
-        f.write("#!/bin/sh\n")
-    return f"/app/retrodeck/components/{component}/component_launcher.sh"
+    """Write the find rules the standalone existence probe reads, beside the launch table."""
+    _write_plugin_file(harness, "emudeck_es_find_rules.xml", xml)

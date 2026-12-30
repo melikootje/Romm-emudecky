@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from domain.rom_install import RomInstall
 
-from ._seed import seed_component_launcher, seed_es_find_rules, seed_es_systems, seed_install, seed_rom
+from ._seed import seed_es_find_rules, seed_es_systems, seed_install, seed_rom
 
 # A ps3 system whose first bakeable command is RPCS3 Directory (Standalone): the
 # shortcut form is un-bakeable (skipped), so the Directory command is the default.
@@ -33,18 +33,13 @@ _PS3_ES_SYSTEMS_XML = """\
 </systemList>
 """
 
-# RPCS3 find rule mirroring the real shape: a host AppImage entry BEFORE the
-# bundled /app RetroDECK component launcher (the sandbox path the direct bake uses).
+# Where EmuDeck installs RPCS3.
 _PS3_ES_FIND_RULES_XML = """\
 <?xml version="1.0"?>
 <ruleList>
   <emulator name="RPCS3">
-    <rule type="systempath">
-      <entry>rpcs3</entry>
-    </rule>
     <rule type="staticpath">
       <entry>~/Applications/rpcs3*.AppImage</entry>
-      <entry>/app/retrodeck/components/rpcs3/component_launcher.sh</entry>
     </rule>
   </emulator>
 </ruleList>
@@ -79,20 +74,18 @@ async def test_unknown_rom_returns_none(harness):
     assert item is None
 
 
-async def test_ps3_folder_install_bakes_direct_sandbox_invocation(harness):
-    """A PS3 folder game bakes the direct sandbox invocation (ADR-0019 / #1212).
+async def test_ps3_folder_install_launches_rpcs3_with_the_game_folder(harness):
+    """A PS3 folder game hands RPCS3 the game FOLDER, not the nested EBOOT (ADR-0019 / #1212).
 
     The install's ``file_path`` stays the ``…/PS3_GAME/USRDIR/EBOOT.BIN`` launch
-    file (the ADR-0008 anchor), but the folder-boot rewrite bakes a
-    ``flatpak run --command=<launcher>`` command that runs RPCS3 directly inside
-    the sandbox over the game FOLDER — bypassing ``run_game.sh``, which would
-    reinterpret the directory as an ES-DE "directory as a file" and never boot
-    it. Drives the real bake seam (es_systems + es_find_rules + the on-disk
-    component launcher) over real files under tmp_path.
+    file (the ADR-0008 anchor). EmuDeck's ``rpcs3.sh`` passes its arguments on
+    unchanged, so no RetroDECK sandbox rewrite applies.
     """
     seed_es_systems(harness, _PS3_ES_SYSTEMS_XML)
     seed_es_find_rules(harness, _PS3_ES_FIND_RULES_XML)
-    launcher = seed_component_launcher(harness, "rpcs3")
+    appimage = harness.tmp_path / "home" / "Applications" / "rpcs3.AppImage"
+    appimage.parent.mkdir(parents=True, exist_ok=True)
+    appimage.write_text("")
 
     rom_id = 55
     seed_rom(harness, rom_id, platform_slug="ps3", shortcut_app_id=rom_id)
@@ -116,7 +109,7 @@ async def test_ps3_folder_install_bakes_direct_sandbox_invocation(harness):
 
     assert item is not None
     launch_options = item["launch_options"]
-    # Direct sandbox invocation over the game folder; never the nested EBOOT, never run_game -e.
-    assert launch_options == f'flatpak run --command={launcher} net.retrodeck.retrodeck --no-gui "{rom_dir}"'
+    assert "%EMULATOR_RPCS3% --no-gui %ROM%" in launch_options
+    assert launch_options.endswith(f' "{rom_dir}"')
     assert "EBOOT.BIN" not in launch_options
-    assert "-e " not in launch_options
+    assert "--command=" not in launch_options

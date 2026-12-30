@@ -1,0 +1,106 @@
+<?xml version="1.0"?>
+<!--
+  Where EmuDeck installs each standalone emulator (functions/EmuScripts, revision ad84bdb), used to tell
+  whether one is installed. The launcher scripts exist either way, so they say nothing about that.
+-->
+<ruleList>
+  <emulator name="AZAHAR">
+    <rule type="staticpath">
+      <entry>~/Applications/azahar*.AppImage</entry>
+    </rule>
+  </emulator>
+  <emulator name="BIGPEMU">
+    <rule type="staticpath">
+      <entry>~/Applications/BigPEmu/bigpemu*</entry>
+    </rule>
+  </emulator>
+  <emulator name="CEMU">
+    <rule type="staticpath">
+      <entry>~/Applications/Cemu*.AppImage</entry>
+    </rule>
+  </emulator>
+  <emulator name="CITRON">
+    <rule type="staticpath">
+      <entry>~/Applications/citron*.AppImage</entry>
+      <entry>~/Applications/Citron*.AppImage</entry>
+    </rule>
+  </emulator>
+  <emulator name="DOLPHIN">
+    <rule type="staticpath">
+      <entry>/var/lib/flatpak/app/org.DolphinEmu.dolphin-emu</entry>
+      <entry>~/.local/share/flatpak/app/org.DolphinEmu.dolphin-emu</entry>
+    </rule>
+  </emulator>
+  <emulator name="DUCKSTATION">
+    <rule type="staticpath">
+      <entry>~/Applications/DuckStation*.AppImage</entry>
+    </rule>
+  </emulator>
+  <emulator name="EDEN">
+    <rule type="staticpath">
+      <entry>~/Applications/Eden*.AppImage</entry>
+      <entry>~/Applications/eden*.AppImage</entry>
+    </rule>
+  </emulator>
+  <emulator name="FLYCAST">
+    <rule type="staticpath">
+      <entry>/var/lib/flatpak/app/org.flycast.Flycast</entry>
+      <entry>~/.local/share/flatpak/app/org.flycast.Flycast</entry>
+    </rule>
+  </emulator>
+  <emulator name="MELONDS">
+    <rule type="staticpath">
+      <entry>/var/lib/flatpak/app/net.kuribo64.melonDS</entry>
+      <entry>~/.local/share/flatpak/app/net.kuribo64.melonDS</entry>
+    </rule>
+  </emulator>
+  <emulator name="MGBA">
+    <rule type="staticpath">
+      <entry>~/Applications/mGBA*.AppImage</entry>
+      <entry>/var/lib/flatpak/app/io.mgba.mGBA</entry>
+      <entry>~/.local/share/flatpak/app/io.mgba.mGBA</entry>
+    </rule>
+  </emulator>
+  <emulator name="PCSX2">
+    <rule type="staticpath">
+      <entry>~/Applications/pcsx2-Qt*.AppImage</entry>
+    </rule>
+  </emulator>
+  <emulator name="PPSSPP">
+    <rule type="staticpath">
+      <entry>/var/lib/flatpak/app/org.ppsspp.PPSSPP</entry>
+      <entry>~/.local/share/flatpak/app/org.ppsspp.PPSSPP</entry>
+    </rule>
+  </emulator>
+  <emulator name="RMG">
+    <rule type="staticpath">
+      <entry>/var/lib/flatpak/app/com.github.Rosalie241.RMG</entry>
+      <entry>~/.local/share/flatpak/app/com.github.Rosalie241.RMG</entry>
+    </rule>
+  </emulator>
+  <emulator name="RPCS3">
+    <rule type="staticpath">
+      <entry>~/Applications/rpcs3*.AppImage</entry>
+      <entry>/var/lib/flatpak/app/net.rpcs3.RPCS3</entry>
+      <entry>~/.local/share/flatpak/app/net.rpcs3.RPCS3</entry>
+    </rule>
+  </emulator>
+  <emulator name="RYUJINX">
+    <rule type="staticpath">
+      <entry>~/Applications/publish/Ryujinx.sh</entry>
+      <entry>/var/lib/flatpak/app/org.ryujinx.Ryujinx</entry>
+      <entry>~/.local/share/flatpak/app/org.ryujinx.Ryujinx</entry>
+    </rule>
+  </emulator>
+  <emulator name="XEMU">
+    <rule type="staticpath">
+      <entry>/var/lib/flatpak/app/app.xemu.xemu</entry>
+      <entry>~/.local/share/flatpak/app/app.xemu.xemu</entry>
+    </rule>
+  </emulator>
+  <emulator name="YUZU">
+    <rule type="staticpath">
+      <entry>~/Applications/yuzu*.AppImage</entry>
+    </rule>
+  </emulator>
+</ruleList>

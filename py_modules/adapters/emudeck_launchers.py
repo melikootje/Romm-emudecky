@@ -10,12 +10,9 @@ The adapter owns the I/O — it probes the launcher directory on disk and
 returns a structured resolution (``ok`` / ``launcher_missing`` /
 ``needs_setup``) so callers can surface the right state to the UI.
 
-Per the EmuDeck port plan §6 the default ``SYSTEM_DEFAULT_LAUNCHERS``
-table is **deliberately empty**: launcher script names must be verified
-against a real EmuDeck installation before they are committed. The plan
-explicitly forbids guessed launcher names (a §21 stop condition). Until
-the table is filled from a verified deck session, every system resolves
-to ``needs_setup`` — the honest state, not a flatpak/RetroDECK fallback.
+Launcher names are never guessed (port plan §6): :data:`EMULATOR_LAUNCHERS`
+holds the script names EmuDeck itself deploys. An emulator without an entry
+resolves to ``needs_setup`` — not to a flatpak/RetroDECK fallback.
 
 The pure launch-string construction lives in
 :mod:`domain.emudeck_launch`; this adapter wraps it with disk probes.
@@ -24,6 +21,7 @@ The pure launch-string construction lives in
 from __future__ import annotations
 
 import os
+import re
 from typing import TYPE_CHECKING, Any, Protocol
 
 from domain.emudeck_launch import (
@@ -45,28 +43,43 @@ class _EmuDeckPaths(Protocol):
     def launchers_path(self) -> str: ...
 
 
-# Per-system launcher script names, verified against a real EmuDeck
-# installation (port plan §6 hard rule: do not commit guessed launcher
-# names). Populate this table from a verified deck session — each entry
-# keys an EmuDeck-normalized system folder name (the same identifier
-# ``resolve_system`` produces) to the launcher script basename found in
-# ``Emulation/tools/launchers/``. Examples the plan calls out (NOT
-# committed here until verified):
-#     "ps2": "pcsx2-qt.sh",
-#     "gc":  "dolphin-emu.sh",
-#     "wii": "dolphin-emu.sh",
-#     "psp": "ppsspp.sh",
-SYSTEM_DEFAULT_LAUNCHERS: dict[str, str] = {}
+# Launcher script per ``%EMULATOR_<NAME>%`` token of the launch table
+# (``defaults/emudeck_es_systems.xml``). Keyed by emulator, not by system: one
+# system can offer several (Switch: Eden, Ryujinx, …), and the user picks.
+# Names are the files EmuDeck deploys to ``Emulation/tools/launchers/``
+# (dragoonDorise/EmuDeck ``tools/launchers``, revision ad84bdb).
+EMULATOR_LAUNCHERS: dict[str, str] = {
+    "AZAHAR": "azahar.sh",
+    "BIGPEMU": "bigpemu.sh",
+    "CEMU": "cemu.sh",
+    "CITRON": "citron.sh",
+    "DOLPHIN": "dolphin-emu.sh",
+    "DUCKSTATION": "duckstation.sh",
+    "EDEN": "eden.sh",
+    "FLYCAST": "flycast.sh",
+    "MELONDS": "melonds.sh",
+    "MGBA": "mgba.sh",
+    "PCSX2": "pcsx2-qt.sh",
+    "PPSSPP": "ppsspp.sh",
+    "RMG": "rosaliesmupengui.sh",
+    "RPCS3": "rpcs3.sh",
+    "RYUJINX": "ryujinx.sh",
+    "XEMU": "xemu-emu.sh",
+    "YUZU": "yuzu.sh",
+}
+
+_EMULATOR_TOKEN_RE = re.compile(r"%EMULATOR_([A-Z0-9_-]+)%")
 
 
 class EmuDeckLauncherAdapter:
     """Resolve EmuDeck launcher scripts for a system + EmulatorInvocation.
 
     Holds the host roots (``launchers_path`` from EmuDeckPaths, plus the
-    RetroArch cores dir for the libretro branch) and the per-system
-    launcher map. Probes the disk so the resolution distinguishes: the
-    launcher not being mapped for the system (``needs_setup`` — the
-    system is unsupported until the table is filled) vs the launcher
+    RetroArch cores dir for the libretro branch). A standalone's script
+    comes from :data:`EMULATOR_LAUNCHERS` by its command's emulator token, or,
+    when a ``system_launcher_map`` is given, from that map by system. Probes
+    the disk so the resolution distinguishes: no launcher known for the
+    emulator (``needs_setup``) vs the launcher
     being mapped but missing on disk (``launcher_missing`` — EmuDeck is
     half-installed or the SD card ejected).
     """
@@ -82,7 +95,7 @@ class EmuDeckLauncherAdapter:
     ) -> None:
         self._paths = paths
         self._retroarch_cores_dir = retroarch_cores_dir
-        self._system_launcher_map = dict(system_launcher_map or SYSTEM_DEFAULT_LAUNCHERS)
+        self._system_launcher_map = None if system_launcher_map is None else dict(system_launcher_map)
         self._retroarch_launcher_script = retroarch_launcher_script
         self._logger = logger
 
@@ -90,11 +103,12 @@ class EmuDeckLauncherAdapter:
         """Replace the per-system launcher map (test/refresh seam)."""
         self._system_launcher_map = dict(mapping)
 
-    def system_launcher_script(self, system: str | None) -> str | None:
-        """The mapped launcher script basename for *system*, or ``None``."""
-        if not system:
-            return None
-        return self._system_launcher_map.get(system)
+    def launcher_script(self, emulator: EmulatorInvocation, system: str | None) -> str | None:
+        """The launcher script basename for *emulator* on *system*, or ``None``."""
+        if self._system_launcher_map is not None:
+            return self._system_launcher_map.get(system) if system else None
+        token = _EMULATOR_TOKEN_RE.search(emulator.command or "")
+        return EMULATOR_LAUNCHERS.get(token.group(1)) if token else None
 
     def _launcher_full_path(self, launcher_script: str) -> str:
         return os.path.join(self._paths.launchers_path(), launcher_script)
@@ -118,20 +132,24 @@ class EmuDeckLauncherAdapter:
         confirmed on disk.
         """
         launchers_path = self._paths.launchers_path()
-        # For standalone/direct kinds we need a per-system mapped launcher.
+        system_launcher_map = self._system_launcher_map
+        # For standalone/direct kinds we need a known launcher script.
         if emulator is not None and emulator.kind in ("standalone", "direct"):
-            launcher_script = self.system_launcher_script(system)
+            launcher_script = self.launcher_script(emulator, system)
             if launcher_script is None:
                 return EmuDeckLaunchResolution(status=RESOLUTION_NEEDS_SETUP, reason="no_launcher_mapped")
             if not launchers_path or not self._launcher_exists(launcher_script):
                 return EmuDeckLaunchResolution(status=RESOLUTION_LAUNCHER_MISSING, reason=launcher_script)
+            # The pure resolver looks the script up by system; hand it this one.
+            system = system or "standalone"
+            system_launcher_map = {system: launcher_script}
         # For libretro we need the RetroArch launcher script on disk.
-        if emulator is not None and emulator.kind == "libretro" and (
-            not launchers_path or not self._launcher_exists(self._retroarch_launcher_script)
+        if (
+            emulator is not None
+            and emulator.kind == "libretro"
+            and (not launchers_path or not self._launcher_exists(self._retroarch_launcher_script))
         ):
-            return EmuDeckLaunchResolution(
-                status=RESOLUTION_LAUNCHER_MISSING, reason=self._retroarch_launcher_script
-            )
+            return EmuDeckLaunchResolution(status=RESOLUTION_LAUNCHER_MISSING, reason=self._retroarch_launcher_script)
 
         # The launcher is mapped AND on disk — delegate to the pure resolver,
         # which always returns ok for this branch.
@@ -141,6 +159,6 @@ class EmuDeckLauncherAdapter:
             launchers_path=launchers_path,
             retroarch_cores_dir=self._retroarch_cores_dir,
             system=system,
-            system_launcher_map=self._system_launcher_map,
+            system_launcher_map=system_launcher_map,
             retroarch_launcher_script=self._retroarch_launcher_script,
         )

@@ -3,18 +3,18 @@
 ## Overview
 
 The EmuDeck launch resolution system provides the bridge between the plugin's core/emulator selection logic and
-EmuDeck's per-system launcher scripts. While `ActiveCoreResolver` determines *which* emulator a game should use,
-the EmuDeck launch resolution system determines *how* to invoke that emulator through EmuDeck's launcher infrastructure.
+EmuDeck's per-system launcher scripts. While `ActiveCoreResolver` determines _which_ emulator a game should use, the
+EmuDeck launch resolution system determines _how_ to invoke that emulator through EmuDeck's launcher infrastructure.
 
 The key insight: EmuDeck uses per-system launcher scripts at `<storagePath>/Emulation/tools/launchers/` instead of a
-single monolithic launcher. Each system (NES, SNES, PS2, etc.) has its own launcher script that handles the
-appropriate emulator invocation for that system.
+single monolithic launcher. Each system (NES, SNES, PS2, etc.) has its own launcher script that handles the appropriate
+emulator invocation for that system.
 
 ## Architecture
 
 ### Component Overview
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │ ActiveCoreResolver                                          │
 │   → determines which emulator (EmulatorInvocation)          │
@@ -72,6 +72,7 @@ class EmuDeckPathsAdapter:
 ```
 
 **Key Configuration:**
+
 - **Config location:** `~/.config/EmuDeck/settings.json`
 - **Primary setting:** `storagePath` — root of the Emulation directory tree
 - **Launcher scripts:** `<storagePath>/Emulation/tools/launchers/`
@@ -114,6 +115,7 @@ class EmuDeckLauncherAdapter:
 ```
 
 **Key Behaviors:**
+
 - Discovers launcher scripts by scanning `<storagePath>/Emulation/tools/launchers/*.sh`
 - Caches results for the session (launchers don't change during runtime)
 - Returns `None` for systems without a launcher script (triggers fallback behavior)
@@ -165,8 +167,8 @@ class LaunchResolverFn(Protocol):
 
 **File:** `py_modules/domain/emudeck_launch.py`
 
-The pure resolver builds the launch command without performing I/O. It takes pre-resolved paths and launcher
-information and constructs the command.
+The pure resolver builds the launch command without performing I/O. It takes pre-resolved paths and launcher information
+and constructs the command.
 
 ```python
 def resolve_launch_command(
@@ -203,29 +205,27 @@ def resolve_launch_command(
     )
 ```
 
-## System Default Launchers
+## Where the commands come from
 
-**File:** `py_modules/domain/emudeck_launch.py`
+On EmuDeck the plugin cannot read ES-DE's `es_systems.xml`: EmuDeck ships ES-DE as an AppImage, which keeps the file
+inside. So the plugin carries its own copy of the facts, taken from EmuDeck's repository rather than guessed:
 
-The `SYSTEM_DEFAULT_LAUNCHERS` table provides fallback launcher mappings when EmuDeck's launcher scripts are not
-available or when a system doesn't have a dedicated launcher.
+| File                                    | Holds                                                 | Source in EmuDeck                    |
+| --------------------------------------- | ----------------------------------------------------- | ------------------------------------ |
+| `defaults/emudeck_es_systems.xml`       | Per system: the emulators, their arguments, the order | `configs/steam-rom-manager/userData` |
+| `defaults/emudeck_es_find_rules.xml`    | Where each standalone emulator is installed           | `functions/EmuScripts`               |
+| `EMULATOR_LAUNCHERS` (launcher adapter) | Emulator token to launcher script                     | `tools/launchers`                    |
 
-```python
-# Empty by default — populated from verified EmuDeck installation
-SYSTEM_DEFAULT_LAUNCHERS: dict[str, str] = {
-    # Example structure (empty in practice):
-    # "nes": "retroarch",
-    # "snes": "retroarch",
-    # "ps2": "pcsx2",
-    # "ps3": "rpcs3",
-}
-```
+`CoreResolver(bundled_table=True)`, set in `bootstrap()`, reads the two XML files. The first emulator that is installed
+becomes a system's default; the launcher scripts exist whether or not their emulator does, so they are not used to tell.
+RetroArch cores are in `~/.var/app/org.libretro.RetroArch/config/retroarch/cores`.
 
-**Design Decision:** The table is empty by default because:
-1. EmuDeck installations vary (different versions, custom configurations)
-2. Launcher scripts may be renamed or reorganized
-3. The disk-probe approach (`EmuDeckLauncherAdapter`) is more reliable than hardcoded paths
-4. The plugin should adapt to the user's actual EmuDeck installation, not assume a specific layout
+A system EmuDeck has no Steam ROM Manager parser for has no entry, and its games get no launch command: `apple2`,
+`apple2gs`, `atari5200`, `atari7800`, `atarist`, `colecovision`, `msx`, `msx2`, `odyssey2`, `pokemini`, `supergrafx`,
+`vectrex`. ScummVM, PS Vita and Xbox 360 are left out because EmuDeck does not start them with a plain ROM path.
+
+`tests/test_emudeck_launch_wiring.py` starts from the real `bootstrap()` and an EmuDeck install on disk, so the wiring
+cannot lose these inputs without a test failing.
 
 ## EmuDeckConfigHealth
 
@@ -244,6 +244,7 @@ class EmuDeckConfigHealth(Enum):
 ```
 
 **Health Check Flow:**
+
 1. Check if `~/.config/EmuDeck/settings.json` exists
 2. Attempt to parse the JSON
 3. Validate required fields (especially `storagePath`)
@@ -254,7 +255,7 @@ class EmuDeckConfigHealth(Enum):
 
 The EmuDeck launch resolution integrates with the existing core selection system through the following flow:
 
-```
+```text
 1. ActiveCoreResolver.active_emulator_for_rom(rom_id)
    → Returns EmulatorInvocation (kind, core_so, label, command)
 
@@ -273,11 +274,11 @@ The EmuDeck launch resolution integrates with the existing core selection system
 
 All three bake sites use the same `LaunchResolverFn`:
 
-| Bake Site | When It Runs | How It Resolves |
-|-----------|--------------|-----------------|
-| `SyncOrchestrator` → `_build_core_overrides` | Every sync (preview + apply) | Each ROM through `active_emulator_for_rom` → `LaunchResolverFn` |
-| `DownloadService` → `_resolve_bound_app_id` | On download-complete | ROM through `active_emulator_for_rom` → `LaunchResolverFn` |
-| `MigrationService` → `_build_relaunch_items` | On EmuDeck-home migration | Each relocated ROM through `active_emulator_for_rom` → `LaunchResolverFn` |
+| Bake Site                                    | When It Runs                 | How It Resolves                                                           |
+| -------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------- |
+| `SyncOrchestrator` → `_build_core_overrides` | Every sync (preview + apply) | Each ROM through `active_emulator_for_rom` → `LaunchResolverFn`           |
+| `DownloadService` → `_resolve_bound_app_id`  | On download-complete         | ROM through `active_emulator_for_rom` → `LaunchResolverFn`                |
+| `MigrationService` → `_build_relaunch_items` | On EmuDeck-home migration    | Each relocated ROM through `active_emulator_for_rom` → `LaunchResolverFn` |
 
 ### Example: Libretro Game
 
@@ -324,12 +325,12 @@ resolution = launch_resolver(emulator, system, rom_path)
 # Output
 EmuDeckLaunchResolution(
     status=LaunchResolutionStatus.OK,
-    launcher_path=Path("/home/deck/Emulation/tools/launchers/pcsx2.sh"),
+    launcher_path=Path("/home/deck/Emulation/tools/launchers/pcsx2-qt.sh"),
     args=["--no-gui", "/path/to/game.iso"]
 )
 
 # Final launch command
-"/home/deck/Emulation/tools/launchers/pcsx2.sh --no-gui /path/to/game.iso"
+"/home/deck/Emulation/tools/launchers/pcsx2-qt.sh --no-gui /path/to/game.iso"
 ```
 
 ## Reference to ADR-0009
@@ -343,6 +344,7 @@ The EmuDeck launch resolution follows the launcher pure-exec wrapper model estab
 - The plugin bakes the complete command at sync/download time
 
 The key difference from the original RetroDECK model:
+
 - **RetroDECK:** `flatpak run net.retrodeck.retrodeck -e "<emulator_command>"`
 - **EmuDeck:** `<storagePath>/Emulation/tools/launchers/<system>.sh <args>`
 
