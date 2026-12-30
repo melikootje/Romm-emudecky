@@ -158,9 +158,9 @@ class ActiveCoreResolver:
         layout (:func:`folder_boot_root` returns a game root). Resolves the
         emulator's sandbox launcher via the es_find_rules probe and returns a
         ``direct`` invocation. Leaves the emulator unchanged for a libretro core,
-        a non-folder install, a missing install, or an unresolvable launcher —
-        the last is logged (the baked ``run_game`` form will fail to launch a
-        folder until a later re-bake heals it).
+        a non-folder install, a missing install, or an unresolvable launcher.
+        On EmuDeck there is never a sandbox launcher: its launcher scripts take
+        the game folder as they are.
         """
         if emulator is None or emulator.kind != "standalone" or emulator.command is None:
             return emulator
@@ -168,9 +168,9 @@ class ActiveCoreResolver:
             return emulator
         launcher = self._core_info.resolve_sandbox_launcher(emulator.command)
         if launcher is None:
-            self._logger.warning(
-                "active_core_resolver: folder-boot rom_id=%s resolves to standalone '%s' but its sandbox "
-                "launcher is unresolvable; keeping the run_game form (launch will fail until healed)",
+            self._logger.debug(
+                "active_core_resolver: folder-boot rom_id=%s resolves to standalone '%s' without a sandbox "
+                "launcher; keeping its normal launch command",
                 rom_id,
                 emulator.label,
             )

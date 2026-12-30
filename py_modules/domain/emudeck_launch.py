@@ -67,6 +67,11 @@ class EmuDeckLaunchResolution:
     reason: str = ""
 
 
+def _quoted(path: str) -> str:
+    """Double-quote a host *path* that has whitespace, e.g. on an SD card named "My Card"."""
+    return f'"{path}"' if any(c.isspace() for c in path) else path
+
+
 def _retroarch_invocation(
     *,
     launchers_path: str,
@@ -88,7 +93,7 @@ def _retroarch_invocation(
     # the trailing ROM argument lands in RetroArch's %ROM% slot. We do NOT
     # bake %ROM% here because build_launch_options composes
     # ``<invocation> "<rom-path>"`` — adding %ROM% would double the ROM.
-    invocation = f"{launcher} -L {os.path.join(retroarch_cores_dir, core_so + '.so')}"
+    invocation = f"{_quoted(launcher)} -L {_quoted(os.path.join(retroarch_cores_dir, core_so + '.so'))}"
     return EmuDeckLaunchResolution(
         status=RESOLUTION_OK,
         launch_options=invocation,
@@ -153,7 +158,7 @@ def resolve_emudeck_invocation(
             return EmuDeckLaunchResolution(status=RESOLUTION_NEEDS_SETUP, reason="no_launcher_mapped")
         launcher = os.path.join(launchers_path, launcher_script)
         args = direct_launch_args(emulator.command)
-        invocation = f"{launcher} {args}" if args else launcher
+        invocation = f"{_quoted(launcher)} {args}" if args else _quoted(launcher)
         return EmuDeckLaunchResolution(
             status=RESOLUTION_OK,
             launch_options=invocation,

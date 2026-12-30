@@ -109,8 +109,12 @@ class CoreResolver:
         plugin_dir: str,
         logger: logging.Logger,
         user_home: str,
+        bundled_table: bool = False,
     ) -> None:
         self._plugin_dir = plugin_dir
+        # EmuDeck: read the launch table shipped with the plugin instead of
+        # RetroDECK's files, which an EmuDeck machine doesn't have.
+        self._bundled_table = bundled_table
         self._logger = logger
         self._user_home = user_home
         self._es_systems_cache: dict[str, Any] | None = None
@@ -294,7 +298,11 @@ class CoreResolver:
         each, searches linux/ first (RetroDECK-customized) then unix/ as
         fallback. Works on SteamOS, Bazzite, and other Linux distros with
         flatpak. Returns the path or ``None``.
+
+        With ``bundled_table`` the shipped EmuDeck table is the only source.
         """
+        if self._bundled_table:
+            return self._bundled_file("emudeck_es_systems.xml")
         for files_dir in flatpak_app_files_dirs(self._user_home):
             for suffix in _ES_SYSTEMS_SUFFIXES:
                 path = os.path.join(files_dir, suffix)
@@ -311,11 +319,20 @@ class CoreResolver:
         Uses the already-resolved cached path when available. Returns the path or
         ``None`` (find rules absent → the probe assumes every emulator installed).
         """
+        if self._bundled_table:
+            return self._bundled_file("emudeck_es_find_rules.xml")
         es_systems_path = self._es_systems_path or self.find_es_systems_xml()
         if es_systems_path is None:
             return None
         candidate = os.path.join(os.path.dirname(es_systems_path), "es_find_rules.xml")
         return candidate if os.path.exists(candidate) else None
+
+    def _bundled_file(self, name: str) -> str | None:
+        """Path of a file from ``defaults/``, which the Decky CLI moves to the plugin root."""
+        for path in (os.path.join(self._plugin_dir, name), os.path.join(self._plugin_dir, "defaults", name)):
+            if os.path.exists(path):
+                return path
+        return None
 
     @staticmethod
     def _handle_es_system_start(state, name, attrs):
@@ -501,7 +518,11 @@ class CoreResolver:
             if self._es_systems_cache is None:
                 self._logger.info(
                     "es_de_config: es_systems.xml not found — emulator resolution unavailable "
-                    "(RetroDECK installation not detected)"
+                    + (
+                        "(the plugin's EmuDeck table is missing)"
+                        if self._bundled_table
+                        else "(RetroDECK installation not detected)"
+                    )
                 )
             self._es_systems_cache = {}
             self._es_systems_path = None
@@ -627,6 +648,8 @@ class CoreResolver:
         - No staticpath exists and none is a RetroDECK component (host-native
           install paths only) → ``True`` (cannot verify a host install honestly;
           don't downgrade).
+        - With ``bundled_table`` the rules list every place EmuDeck installs the
+          emulator, so none existing means it isn't installed → ``False``.
         """
         rules = self._load_find_rules()
         if token not in rules:
@@ -636,6 +659,8 @@ class CoreResolver:
             return True
         if any(self._static_entry_exists(entry) for entry in staticpaths):
             return True
+        if self._bundled_table:
+            return False
         has_retrodeck_component = any(
             marker in entry for entry in staticpaths for marker in _RETRODECK_COMPONENT_MARKERS
         )

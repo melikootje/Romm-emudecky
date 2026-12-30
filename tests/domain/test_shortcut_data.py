@@ -2,6 +2,7 @@
 
 import os
 import shlex
+import subprocess
 
 from domain.shortcut_data import (
     build_launch_options,
@@ -81,6 +82,15 @@ class TestBuildLaunchOptions:
             path,
         ]
 
+    def test_shell_expansion_in_path_is_neutralized(self):
+        """Steam starts the command through a shell, where ``$`` and backticks expand inside double quotes."""
+        path = "/roms/gba/A$HOME `id` $(id).gba"
+        result = build_launch_options("printf %s", path)
+        assert subprocess.run(["sh", "-c", result], capture_output=True, text=True, check=True).stdout == path
+
+    def test_no_invocation_yields_the_placeholder_not_a_bare_rom_path(self):
+        assert build_launch_options("", "/roms/gba/Game.gba") == ""
+
     def test_override_invocation_is_preserved_unescaped(self):
         invocation = (
             'flatpak run net.retrodeck.retrodeck -e "%EMULATOR_RETROARCH% -L /var/config/retroarch/cores/mgba.so %ROM%"'
@@ -132,11 +142,9 @@ class TestBuildShortcutsData:
     def test_installed_rom_without_invocation_gets_empty_launch_options(self):
         roms = [{"id": 1, "name": "Game A"}]
         result = build_shortcuts_data(roms, "/plugin", {1: "/roms/n64/gamea.z64"}, {})
-        # Installed but no invocation resolved (needs_setup / launcher_missing) —
-        # the path is still baked (build_launch_options("", path)) so the shortcut
-        # exists; the empty invocation prefix means rom-launcher exec's the path
-        # directly (not useful without an emulator, but the shortcut survives).
-        assert result[0]["launch_options"] == ' "/roms/n64/gamea.z64"'
+        # Installed but no invocation resolved (needs_setup / launcher_missing):
+        # the shortcut exists with the placeholder, never with a bare ROM path.
+        assert result[0]["launch_options"] == ""
 
     def test_installed_rom_path_with_spaces_is_quoted(self):
         roms = [{"id": 7, "name": "Spacey"}]
@@ -184,14 +192,11 @@ class TestBuildShortcutsData:
             '"/roms/ps3/game/PS3_GAME/USRDIR/EBOOT.BIN"'
         )
 
-    def test_installed_rom_absent_from_invocations_is_plain(self):
+    def test_installed_rom_absent_from_invocations_gets_the_placeholder(self):
         roms = [{"id": 1, "name": "Plain"}]
         result = build_shortcuts_data(roms, "/plugin", {1: "/roms/n64/g.z64"}, {2: _TEST_INVOCATION})
-        # ROM 1 is installed but absent from invocations (only ROM 2 has one) —
-        # same as test_installed_rom_without_invocation: the path is baked with
-        # an empty invocation prefix. No "-e" override (no invocation at all).
-        assert result[0]["launch_options"] == ' "/roms/n64/g.z64"'
-        assert "-e" not in result[0]["launch_options"]
+        # ROM 1 is installed but absent from invocations (only ROM 2 has one).
+        assert result[0]["launch_options"] == ""
 
     def test_uninstalled_rom_with_override_still_empty(self):
         roms = [{"id": 1, "name": "NotDownloaded"}]

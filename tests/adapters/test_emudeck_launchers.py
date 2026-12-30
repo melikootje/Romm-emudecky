@@ -154,24 +154,31 @@ class TestNoneEmulator:
         assert "net.retrodeck" not in res.launch_options
 
 
-class TestEmptyDefaultMap:
-    """The shipped default launcher table is empty per port plan §6.
+class TestDefaultLaunchers:
+    """Without a per-system map the script follows the command's emulator."""
 
-    Until the table is populated from a verified EmuDeck installation,
-    EVERY standalone/direct system resolves to needs_setup — never a
-    guessed launcher name and never a flatpak/RetroDECK fallback.
-    """
-
-    def test_default_empty_map_yields_needs_setup_for_standalone(self, tmp_path):
-        launchers = _make_launcher(tmp_path, "rpcs3.sh")
-        adapter = EmuDeckLauncherAdapter(
-            paths=_FakePaths(launchers=launchers),
-            retroarch_cores_dir="/x/c",
-            logger=logging.getLogger("test"),
+    def _adapter(self, launchers: str) -> EmuDeckLauncherAdapter:
+        return EmuDeckLauncherAdapter(
+            paths=_FakePaths(launchers=launchers), retroarch_cores_dir="/x/c", logger=logging.getLogger("test")
         )
-        res = adapter.resolve_for({}, EmulatorInvocation.standalone("%EMULATOR_RPCS3% %ROM%"), "ps3")
-        assert res.status == RESOLUTION_NEEDS_SETUP
-        assert res.reason == "no_launcher_mapped"
+
+    def test_script_follows_the_emulator_not_the_system(self, tmp_path):
+        launchers = _make_launcher(tmp_path, "eden.sh")
+        _make_launcher(tmp_path, "ryujinx.sh")
+        adapter = self._adapter(launchers)
+        for token, script in (("EDEN", "eden.sh"), ("RYUJINX", "ryujinx.sh")):
+            res = adapter.resolve_for({}, EmulatorInvocation.standalone(f"%EMULATOR_{token}% %ROM%"), "switch")
+            assert res.launch_options == os.path.join(launchers, script)
+
+    def test_system_is_not_needed(self, tmp_path):
+        launchers = _make_launcher(tmp_path, "rpcs3.sh")
+        res = self._adapter(launchers).resolve_for({}, EmulatorInvocation.standalone("%EMULATOR_RPCS3% %ROM%"), None)
+        assert res.status == RESOLUTION_OK
+
+    def test_unknown_emulator_yields_needs_setup(self, tmp_path):
+        launchers = _make_launcher(tmp_path, "rpcs3.sh")
+        res = self._adapter(launchers).resolve_for({}, EmulatorInvocation.standalone("%EMULATOR_NOPE% %ROM%"), "ps3")
+        assert (res.status, res.reason) == (RESOLUTION_NEEDS_SETUP, "no_launcher_mapped")
 
     def test_libretro_does_not_require_system_map(self, tmp_path):
         """The libretro branch uses the retroarch launcher script directly,
@@ -186,23 +193,11 @@ class TestEmptyDefaultMap:
         assert res.status == RESOLUTION_OK
 
     def test_set_system_launcher_map_overrides_default(self, tmp_path):
-        launchers = _make_launcher(tmp_path, "rpcs3.sh")
-        adapter = EmuDeckLauncherAdapter(
-            paths=_FakePaths(launchers=launchers),
-            retroarch_cores_dir="/x/c",
-            logger=logging.getLogger("test"),
-        )
-        # Default map empty — ps3 resolves to needs_setup.
-        assert (
-            adapter.resolve_for({}, EmulatorInvocation.standalone("%EMULATOR_RPCS3% %ROM%"), "ps3").status
-            == RESOLUTION_NEEDS_SETUP
-        )
-        # Override the map at runtime (test/refresh seam).
-        adapter.set_system_launcher_map({"ps3": "rpcs3.sh"})
-        assert (
-            adapter.resolve_for({}, EmulatorInvocation.standalone("%EMULATOR_RPCS3% %ROM%"), "ps3").status
-            == RESOLUTION_OK
-        )
+        launchers = _make_launcher(tmp_path, "custom.sh")
+        adapter = self._adapter(launchers)
+        adapter.set_system_launcher_map({"ps3": "custom.sh"})
+        res = adapter.resolve_for({}, EmulatorInvocation.standalone("%EMULATOR_RPCS3% %ROM%"), "ps3")
+        assert res.launch_options == os.path.join(launchers, "custom.sh")
 
 
 class TestNoRetrodeckLeak:

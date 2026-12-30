@@ -205,30 +205,27 @@ def resolve_launch_command(
     )
 ```
 
-## System Default Launchers
+## Where the commands come from
 
-**File:** `py_modules/domain/emudeck_launch.py`
+On EmuDeck the plugin cannot read ES-DE's `es_systems.xml`: EmuDeck ships ES-DE as an AppImage, which keeps the file
+inside. So the plugin carries its own copy of the facts, taken from EmuDeck's repository rather than guessed:
 
-The `SYSTEM_DEFAULT_LAUNCHERS` table provides fallback launcher mappings when EmuDeck's launcher scripts are not
-available or when a system doesn't have a dedicated launcher.
+| File                                    | Holds                                                 | Source in EmuDeck                    |
+| --------------------------------------- | ----------------------------------------------------- | ------------------------------------ |
+| `defaults/emudeck_es_systems.xml`       | Per system: the emulators, their arguments, the order | `configs/steam-rom-manager/userData` |
+| `defaults/emudeck_es_find_rules.xml`    | Where each standalone emulator is installed           | `functions/EmuScripts`               |
+| `EMULATOR_LAUNCHERS` (launcher adapter) | Emulator token to launcher script                     | `tools/launchers`                    |
 
-```python
-# Empty by default — populated from verified EmuDeck installation
-SYSTEM_DEFAULT_LAUNCHERS: dict[str, str] = {
-    # Example structure (empty in practice):
-    # "nes": "retroarch",
-    # "snes": "retroarch",
-    # "ps2": "pcsx2",
-    # "ps3": "rpcs3",
-}
-```
+`CoreResolver(bundled_table=True)`, set in `bootstrap()`, reads the two XML files. The first emulator that is installed
+becomes a system's default; the launcher scripts exist whether or not their emulator does, so they are not used to tell.
+RetroArch cores are in `~/.var/app/org.libretro.RetroArch/config/retroarch/cores`.
 
-**Design Decision:** The table is empty by default because:
+A system EmuDeck has no Steam ROM Manager parser for has no entry, and its games get no launch command: `apple2`,
+`apple2gs`, `atari5200`, `atari7800`, `atarist`, `colecovision`, `msx`, `msx2`, `odyssey2`, `pokemini`, `supergrafx`,
+`vectrex`. ScummVM, PS Vita and Xbox 360 are left out because EmuDeck does not start them with a plain ROM path.
 
-1. EmuDeck installations vary (different versions, custom configurations)
-2. Launcher scripts may be renamed or reorganized
-3. The disk-probe approach (`EmuDeckLauncherAdapter`) is more reliable than hardcoded paths
-4. The plugin should adapt to the user's actual EmuDeck installation, not assume a specific layout
+`tests/test_emudeck_launch_wiring.py` starts from the real `bootstrap()` and an EmuDeck install on disk, so the wiring
+cannot lose these inputs without a test failing.
 
 ## EmuDeckConfigHealth
 
@@ -328,12 +325,12 @@ resolution = launch_resolver(emulator, system, rom_path)
 # Output
 EmuDeckLaunchResolution(
     status=LaunchResolutionStatus.OK,
-    launcher_path=Path("/home/deck/Emulation/tools/launchers/pcsx2.sh"),
+    launcher_path=Path("/home/deck/Emulation/tools/launchers/pcsx2-qt.sh"),
     args=["--no-gui", "/path/to/game.iso"]
 )
 
 # Final launch command
-"/home/deck/Emulation/tools/launchers/pcsx2.sh --no-gui /path/to/game.iso"
+"/home/deck/Emulation/tools/launchers/pcsx2-qt.sh --no-gui /path/to/game.iso"
 ```
 
 ## Reference to ADR-0009

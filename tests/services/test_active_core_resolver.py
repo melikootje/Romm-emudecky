@@ -567,19 +567,12 @@ def test_libretro_over_folder_boot_install_is_never_rewritten() -> None:
     assert resolver.active_emulator_for_rom(74) == EmulatorInvocation.libretro("lrps3_libretro", "LRPS3")
 
 
-def test_folder_boot_standalone_unresolvable_launcher_keeps_run_game_and_warns(
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    """When the sandbox launcher cannot be resolved, the standalone run_game form is
-    kept (no direct) and a WARNING is logged — the launch fails until a re-bake heals."""
+def test_folder_boot_standalone_without_sandbox_launcher_keeps_its_command() -> None:
+    """EmuDeck has no sandbox launcher: the standalone form is kept, not rewritten to ``direct``."""
     uow = FakeUnitOfWork()
     _seed_rom(uow, rom_id=75, platform_slug="ps3", emulator_override=None)
     _seed_install(uow, rom_id=75, file_path=_PS3_EBOOT, rom_dir=_PS3_ROM_DIR)
     core_info = FakeCoreInfoProvider(standalone={"ps3": _RPCS3}, sandbox_launchers={})  # unresolvable
     resolver, _ = _make_resolver(uow=uow, core_info=core_info)
 
-    with caplog.at_level(logging.WARNING, logger="test"):
-        result = resolver.active_emulator_for_rom(75)
-
-    assert result == _RPCS3
-    assert any("sandbox" in r.message and "launcher" in r.message for r in caplog.records)
+    assert resolver.active_emulator_for_rom(75) == _RPCS3

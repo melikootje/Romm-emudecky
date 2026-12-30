@@ -306,18 +306,17 @@ def bootstrap(
         plugin_dir=plugin_dir,
         logger=logger,
         user_home=user_home,
+        bundled_table=True,
     )
     # EmuDeck launch resolver (EmuDeck port plan §7 invariant: a single
     # shared launch resolver for every shortcut ``launch_options`` bake).
-    # RetroArch cores dir is sourced from EmuDeck's separate RetroArch
-    # flatpak install (``~/.var/app/org.libretro.RetroArch/config/retroarch/cores``)
-    # — empty string here leaves the libretro branch in ``needs_setup``
-    # until the per-EmuDeck-retroarch-adapter (post-MVP) resolves the
-    # actual path. The launcher map ships empty per plan §6 hard rule
-    # (no guessed launcher names).
+    # RetroArch's cores live in the config dir of the RetroArch flatpak
+    # EmuDeck installs (``RetroArch_cores`` in its emuDeckRetroArch.sh).
     launch_resolver = EmuDeckLauncherAdapter(
         paths=retrodeck_paths,
-        retroarch_cores_dir="",
+        retroarch_cores_dir=os.path.join(
+            user_home, ".var", "app", "org.libretro.RetroArch", "config", "retroarch", "cores"
+        ),
         logger=logger,
     )
 
