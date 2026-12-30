@@ -299,8 +299,10 @@ def bootstrap(
     # service config — the service cutover (#784) consumes it.
     uow_factory: UnitOfWorkFactory = functools.partial(SqliteUnitOfWork, db_path)
 
-    retrodeck_paths = EmuDeckPathsAdapter(user_home=user_home, logger=logger)
-    retroarch_config = RetroArchConfigAdapter(user_home=user_home, logger=logger)
+    retroarch_config = RetroArchConfigAdapter(user_home=user_home, logger=logger, use_retrodeck=False)
+    retrodeck_paths = EmuDeckPathsAdapter(
+        user_home=user_home, logger=logger, retroarch_saves_dir=retroarch_config.get_saves_dir
+    )
     retroarch_core_info = RetroArchCoreInfoAdapter(user_home=user_home, logger=logger)
     core_resolver = CoreResolver(
         plugin_dir=plugin_dir,

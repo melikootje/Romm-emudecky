@@ -30,11 +30,11 @@ def _write_local_save(harness, *, system: str, content: bytes, filename: str = "
     """Write a real local save file under the resolved saves dir; return its path.
 
     Mirrors where ``RomInfoService.find_save_files`` looks for a default-sort
-    install: ``<saves_path>/<content_dir>/<rom_name><ext>``. ``content_dir`` is
+    install: ``<retroarch_saves_path>/<content_dir>/<rom_name><ext>``. ``content_dir`` is
     the ROM's parent folder name (``seed_install`` lays the ROM under
     ``…/roms/<system>/<file>``), so it equals *system* here.
     """
-    saves_dir = os.path.join(harness.plugin._retrodeck_paths.saves_path(), system)
+    saves_dir = os.path.join(harness.plugin._retrodeck_paths.retroarch_saves_path(), system)
     os.makedirs(saves_dir, exist_ok=True)
     path = os.path.join(saves_dir, filename)
     with open(path, "wb") as fh:

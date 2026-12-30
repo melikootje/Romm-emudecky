@@ -63,7 +63,7 @@ class SaveServiceConfig:
         Standard-library logger (replaces ``decky.logger``).
     retrodeck_paths:
         Bundled accessor for the four RetroDECK runtime directory
-        paths. SaveService consumes ``saves_path()`` and ``roms_path()``;
+        paths. SaveService consumes ``retroarch_saves_path()`` and ``roms_path()``;
         the BIOS and home accessors are unused here but the Protocol
         is bundled so every service shares a uniform shape.
     active_core:

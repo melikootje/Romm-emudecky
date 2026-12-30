@@ -170,3 +170,46 @@ class TestOsErrorHandling:
         assert isinstance(layout, InSaveDir)
         assert layout.sort_by_core is True
         assert any("Failed to read" in rec.message for rec in caplog.records)
+
+
+class TestSavesDir:
+    _RETROARCH = (".var", "app", "org.libretro.RetroArch", "config", "retroarch")
+
+    def _adapter(self, tmp_path, text: str | None) -> RetroArchConfigAdapter:
+        if text is not None:
+            cfg_dir = tmp_path.joinpath(*self._RETROARCH)
+            cfg_dir.mkdir(parents=True)
+            (cfg_dir / "retroarch.cfg").write_text(text)
+        return RetroArchConfigAdapter(user_home=str(tmp_path), logger=logging.getLogger("test"), use_retrodeck=False)
+
+    def test_absolute_path(self, tmp_path):
+        adapter = self._adapter(tmp_path, 'savefile_directory = "/run/media/My Card/Emulation/saves/retroarch/saves"\n')
+        assert adapter.get_saves_dir() == "/run/media/My Card/Emulation/saves/retroarch/saves"
+
+    def test_home_relative_path_uses_the_given_home(self, tmp_path):
+        """The plugin's own process home can differ from the user's."""
+        adapter = self._adapter(tmp_path, 'savefile_directory = "~/games/saves"\n')
+        assert adapter.get_saves_dir() == str(tmp_path / "games" / "saves")
+
+    def test_unset_is_the_folder_beside_the_cfg(self, tmp_path):
+        for text in ("", 'savefile_directory = ""\n', 'savefile_directory = "default"\n'):
+            home = tmp_path / str(len(text))
+            assert self._adapter(home, text).get_saves_dir() == str(home.joinpath(*self._RETROARCH, "saves"))
+
+    def test_other_keys_are_not_mistaken_for_it(self, tmp_path):
+        adapter = self._adapter(tmp_path, 'savefile_directory = "/a"\nsavefile_directory_extra = "/b"\n')
+        assert adapter.get_saves_dir() == "/a"
+
+    def test_unknown_locations_yield_none(self, tmp_path):
+        assert self._adapter(tmp_path / "program", 'savefile_directory = ":/saves"\n').get_saves_dir() is None
+        assert self._adapter(tmp_path / "missing", None).get_saves_dir() is None
+
+    def test_a_leftover_retrodeck_cfg_is_ignored(self, tmp_path):
+        _write_cfg(tmp_path, 'savefile_directory = "/retrodeck/saves"\nsort_savefiles_enable = "true"\n')
+        adapter = self._adapter(
+            tmp_path,
+            'savefile_directory = "/emudeck/saves"\nsort_savefiles_enable = "false"\n'
+            'sort_savefiles_by_content_enable = "false"\n',
+        )
+        assert adapter.get_saves_dir() == "/emudeck/saves"
+        assert adapter.get_save_layout() == InSaveDir(sort_by_content=False, sort_by_core=False)

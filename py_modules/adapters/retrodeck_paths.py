@@ -98,6 +98,10 @@ class RetroDeckPathsAdapter:
     def saves_path(self) -> str:
         return self._get_path("saves_path", "saves")
 
+    def retroarch_saves_path(self) -> str:
+        """RetroDECK points RetroArch straight at its saves folder."""
+        return self.saves_path()
+
     def retrodeck_home(self) -> str:
         return self._get_path("rd_home_path", "")
 

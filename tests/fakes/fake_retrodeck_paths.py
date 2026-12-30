@@ -34,6 +34,9 @@ class FakeRetroDeckPaths:
     def saves_path(self) -> str:
         return self.saves
 
+    def retroarch_saves_path(self) -> str:
+        return self.saves
+
     def roms_path(self) -> str:
         return self.roms
 

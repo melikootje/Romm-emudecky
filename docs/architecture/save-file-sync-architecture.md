@@ -567,6 +567,13 @@ Save files are located using a predictable path pattern based on the system slug
 
 ### Save base path
 
+**On EmuDeck** the base is `retroarch_saves_path()` (`py_modules/adapters/emudeck_paths.py`): `savefile_directory` from
+the RetroArch flatpak's `retroarch.cfg`, or `<storagePath>/Emulation/saves/retroarch/saves` when that can't be read.
+`saves_path()` is EmuDeck's `Emulation/saves`, which holds one folder per emulator; only the move to another storage
+location uses it. Core names for sort-by-core come from the flatpak's `info` folder. Where this page says
+`<saves_path>`, read `retroarch_saves_path()`. The rest of this section describes RetroDECK, where both are the same
+folder.
+
 The save base directory is read at runtime from RetroDECK's configuration file:
 
 ```text

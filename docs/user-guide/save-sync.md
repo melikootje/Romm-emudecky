@@ -53,12 +53,11 @@ through EmuDeck:
 
 - NES, SNES, Game Boy, Game Boy Color, Game Boy Advance
 - Genesis / Mega Drive, Master System, Nintendo 64
-- PlayStation (via RetroArch cores like SwanStation/Beetle PSX)
 - Saturn, Dreamcast, PC Engine / TurboGrafx-16
 - Neo Geo Pocket, WonderSwan, Atari Lynx
 
 Standalone emulator saves (PCSX2, DuckStation, Dolphin, PPSSPP, melonDS, etc.) are **not yet supported** and are planned
-for a future update.
+for a future update. That includes PlayStation, which EmuDeck runs in DuckStation.
 
 ## Settings
 
@@ -198,52 +197,31 @@ Steam also tracks playtime natively for non-Steam shortcuts, so you'll see playt
 
 ## Save File Location
 
-Save files are stored in your EmuDeck saves directory. The exact path is determined by EmuDeck's storage
-configuration — typically:
+The plugin uses the folder RetroArch itself uses, read from `savefile_directory` in RetroArch's own settings. With
+EmuDeck that is `<storagePath>/Emulation/saves/retroarch/saves/`, a link to the RetroArch flatpak's own saves folder.
 
-- **Internal SSD**: `<storagePath>/Emulation/saves/{system}/{rom_name}.srm`
-- **SD card**: `/run/media/deck/Emulation/saves/{system}/{rom_name}.srm`
+Versions up to 0.26.1 looked in `Emulation/saves/{system}/` instead, where RetroArch never writes, so they neither
+uploaded your saves nor put downloaded ones where a game could load them.
 
-## RetroArch Save Sorting Requirement
+## RetroArch Save Sorting
 
-Save sync expects save files to be organized as `{saves_dir}/{system}/{rom_name}.srm`. This matches **EmuDeck's
-RetroArch** configuration:
+The plugin follows RetroArch's two sorting options, so you don't need to change them:
 
-| RetroArch Setting                            | Required Value | EmuDeck Default   |
-| -------------------------------------------- | -------------- | ----------------- |
-| Sort Saves into Folders by Content Directory | **ON**         | ON                |
-| Sort Saves into Folders by Core Name         | **OFF**        | OFF               |
+| Content Directory | Core Name | Save path                  |
+| ----------------- | --------- | -------------------------- |
+| OFF               | OFF       | `game.srm` (EmuDeck's own) |
+| ON                | OFF       | `gba/game.srm`             |
+| OFF               | ON        | `mGBA/game.srm`            |
+| ON                | ON        | `gba/mGBA/game.srm`        |
 
-> **If you changed these settings in RetroArch, save sync will silently fail to find your save files.** No error is
-> shown — saves simply won't sync.
+If you change them later, the plugin notices and offers to move your existing saves.
 
-### What happens with other configurations
+With both off, RetroArch itself keeps every system's saves in one folder. Two games with exactly the same file name, for
+example a Game Boy and an NES dump both called `Tetris (USA)`, then share one save file. Turn on **Sort Saves into
+Folders by Content Directory** in RetroArch if you have such games.
 
-RetroArch has four possible save sorting combinations. Only the first one is supported:
-
-| Content Directory | Core Name | Save path                 | Supported? |
-| ----------------- | --------- | ------------------------- | ---------- |
-| ON                | OFF       | `saves/gba/game.srm`      | Yes        |
-| OFF               | ON        | `saves/mGBA/game.srm`     | No         |
-| ON                | ON        | `saves/gba/mGBA/game.srm` | No         |
-| OFF               | OFF       | `saves/game.srm` (flat)   | No         |
-
-If you use "Sort by Core Name" (alone or combined with Content Directory), your saves end up in a subfolder named after
-the core (e.g., `mGBA`, `duckstation`, `Mesen`). The plugin does not search these subfolders.
-
-### How to check your settings
-
-In RetroArch: **Settings > Saving**. Look for the two "Sort Saves into Folders" toggles. On a fresh EmuDeck install,
-they are already set correctly.
-
-### If your saves are already in core-name folders
-
-If you previously played with "Sort by Core Name" enabled, your existing `.srm` files are inside core-named subfolders.
-You have two options:
-
-1. **Move the files** back to the parent system directory (e.g., move `saves/gba/mGBA/*.srm` to `saves/gba/`)
-2. **Change the RetroArch setting** back to Content Directory only (RetroArch will create new save files in the correct
-   location on next launch — but your old saves stay in the core folder)
+One setting is not supported: with **Write Saves to Content Directory** on, saves lie next to the ROMs and save sync is
+turned off.
 
 ## RomM Version Compatibility
 
