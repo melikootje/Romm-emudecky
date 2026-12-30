@@ -96,7 +96,7 @@ class RomInfoService:
         # session that just ended still wrote to the old directory. Reading
         # the current settings here would point sync at the wrong location
         # and risk downloading stale server content to the new layout (#238).
-        saves_base = self._retrodeck_paths.saves_path()
+        saves_base = self._retrodeck_paths.retroarch_saves_path()
         roms_base = self._retrodeck_paths.roms_path()
         sort_state = self.pending_sort_settings() or self._read_current_sort_settings()
         if sort_state:

@@ -871,7 +871,7 @@ class MigrationService:
         ``installs`` is the pre-snapshotted ``RomInstall`` list (the caller opens
         the read UoW); this method is pure compute over it.
         """
-        saves_base = self._retrodeck_paths.saves_path()
+        saves_base = self._retrodeck_paths.retroarch_saves_path()
         roms_base = self._retrodeck_paths.roms_path()
         need_core = bool(old_settings.get("sort_by_core") or new_settings.get("sort_by_core"))
         items: list[tuple[str, str, str, object, str]] = []

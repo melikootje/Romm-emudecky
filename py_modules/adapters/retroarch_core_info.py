@@ -7,15 +7,14 @@ under ``sort_savefiles_enable``), ``supported_extensions``,
 ``firmware_count``, ``database``, ``display_name``, and more.
 
 The adapter resolves the file by probing a small list of candidate
-directories under the RetroDECK Flatpak install tree (system-wide and
-per-user), opens the file, and delegates parsing to
+directories (the standalone RetroArch Flatpak's info folder, then the
+RetroDECK Flatpak install tree, system-wide and per-user), opens the file, and delegates parsing to
 :func:`domain.retroarch_core_info.parse_core_info`. Results (including
 ``None`` for missing files) are cached per-instance; no TTL — ``.info``
 files only change when the Flatpak is updated, which in practice tears
 down the plugin process anyway.
 
-Only RetroDECK paths are probed today; standalone RetroArch installs
-and other launchers are out of scope for now. See the decisions log in
+Other RetroArch installs and launchers are out of scope for now. See the decisions log in
 the ``Config Source Parsers`` wiki page for the rationale.
 """
 
@@ -33,6 +32,9 @@ if TYPE_CHECKING:
 # RetroArch's cores tree sits under the RetroDECK flatpak's files dir.
 _CORES_SUFFIX = os.path.join("retrodeck", "components", "retroarch", "rd_extras", "cores")
 
+# Where the standalone RetroArch flatpak, which EmuDeck installs, keeps the .info files.
+_RETROARCH_INFO_SUFFIX = os.path.join(".var", "app", "org.libretro.RetroArch", "config", "retroarch", "info")
+
 
 class RetroArchCoreInfoAdapter:
     """Adapter for reading RetroArch per-core .info metadata files."""
@@ -43,7 +45,11 @@ class RetroArchCoreInfoAdapter:
         self._cache: dict[str, dict[str, str] | None] = {}
 
     def _candidate_dirs(self) -> list[str]:
-        return [os.path.join(files_dir, _CORES_SUFFIX) for files_dir in flatpak_app_files_dirs(self._user_home)]
+        return [
+            # EmuDeck: the RetroArch flatpak's ``libretro_info_path``.
+            os.path.join(self._user_home, _RETROARCH_INFO_SUFFIX),
+            *(os.path.join(files_dir, _CORES_SUFFIX) for files_dir in flatpak_app_files_dirs(self._user_home)),
+        ]
 
     def get_core_info(self, core_so: str) -> dict[str, str] | None:
         """Return the parsed .info dict for the given core, or ``None``.

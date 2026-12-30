@@ -28,15 +28,50 @@ class RetroArchConfigAdapter:
     """Adapter for reading RetroArch runtime settings from retroarch.cfg."""
 
     _RA_CFG = "retroarch.cfg"
+    _RETRODECK_CFG = os.path.join(".var", "app", "net.retrodeck.retrodeck", "config", "retroarch", _RA_CFG)
     _RETROARCH_CFG_SUFFIXES = (
-        os.path.join(".var", "app", "net.retrodeck.retrodeck", "config", "retroarch", _RA_CFG),
+        _RETRODECK_CFG,
         os.path.join(".var", "app", "org.libretro.RetroArch", "config", "retroarch", _RA_CFG),
         os.path.join(".config", "retroarch", _RA_CFG),
     )
 
-    def __init__(self, *, user_home: str, logger: logging.Logger) -> None:
+    def __init__(self, *, user_home: str, logger: logging.Logger, use_retrodeck: bool = True) -> None:
         self._user_home = user_home
         self._logger = logger
+        # On EmuDeck a retroarch.cfg left behind by RetroDECK must not win: the
+        # games run in the RetroArch flatpak and follow that one's settings.
+        self._cfg_suffixes = tuple(
+            suffix for suffix in self._RETROARCH_CFG_SUFFIXES if use_retrodeck or suffix != self._RETRODECK_CFG
+        )
+
+    def get_saves_dir(self) -> str | None:
+        """Read the folder RetroArch keeps its saves in, before any sorting.
+
+        ``savefile_directory`` from the first readable ``retroarch.cfg``, or
+        RetroArch's own default, ``saves`` beside the cfg, when it is unset.
+        ``None`` when no cfg can be read or the value is relative to
+        RetroArch's program folder (``:/``), which isn't known here.
+        """
+        for suffix in self._cfg_suffixes:
+            cfg_path = os.path.join(self._user_home, suffix)
+            value = ""
+            try:
+                with open(cfg_path) as f:
+                    for line in f:
+                        key, _, raw = line.partition("=")
+                        if key.strip() == "savefile_directory":
+                            value = raw.strip().strip('"')
+            except FileNotFoundError:
+                continue
+            except (OSError, UnicodeDecodeError) as exc:
+                self._logger.warning(f"Failed to read {cfg_path}: {exc}")
+                continue
+            if value in ("", "default"):
+                return os.path.join(os.path.dirname(cfg_path), "saves")
+            if value == "~" or value.startswith("~/"):
+                value = self._user_home + value[1:]
+            return os.path.normpath(value) if os.path.isabs(value) else None
+        return None
 
     def get_save_layout(self) -> SaveLayout:
         """Read the RetroArch save-file layout from retroarch.cfg.
@@ -48,7 +83,7 @@ class RetroArchConfigAdapter:
         to ``InSaveDir(sort_by_content=True, sort_by_core=False)`` matching
         RetroDECK defaults when no readable cfg is found.
         """
-        for suffix in self._RETROARCH_CFG_SUFFIXES:
+        for suffix in self._cfg_suffixes:
             cfg_path = os.path.join(self._user_home, suffix)
             try:
                 in_content_dir = False

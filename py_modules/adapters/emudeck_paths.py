@@ -36,6 +36,7 @@ from lib.emudeck_health import EmuDeckConfigHealth
 
 if TYPE_CHECKING:
     import logging
+    from collections.abc import Callable
 
 
 class EmuDeckPathsAdapter:
@@ -59,9 +60,16 @@ class EmuDeckPathsAdapter:
     _CACHE_TTL = 30  # seconds
     _EMULATION_DIRNAME = "Emulation"
 
-    def __init__(self, *, user_home: str, logger: logging.Logger) -> None:
+    def __init__(
+        self,
+        *,
+        user_home: str,
+        logger: logging.Logger,
+        retroarch_saves_dir: Callable[[], str | None] | None = None,
+    ) -> None:
         self._user_home = user_home
         self._logger = logger
+        self._retroarch_saves_dir = retroarch_saves_dir
         self._cached_config: dict[str, Any] | None = None
         self._cache_time = 0.0
         # Load outcome that distinguishes the four failure classifications.
@@ -151,6 +159,16 @@ class EmuDeckPathsAdapter:
 
     def saves_path(self) -> str:
         return self._resolved_under_emulation("saves")
+
+    def retroarch_saves_path(self) -> str:
+        """The folder RetroArch reads and writes saves in.
+
+        ``saves_path`` holds one folder per emulator, so RetroArch's is
+        ``saves/retroarch/saves``. RetroArch's own configuration wins when it
+        can be read, because the user may have moved the folder.
+        """
+        configured = self._retroarch_saves_dir() if self._retroarch_saves_dir is not None else None
+        return configured or os.path.join(self.saves_path(), "retroarch", "saves")
 
     def tools_path(self) -> str:
         return self._resolved_under_emulation("tools")
